@@ -11,9 +11,9 @@ import numpy as np
 class AutoEncoder(nn.Module):
     def __init__(self):
         super(AutoEncoder, self).__init__()
-        latent_dim = 40
         image_dim = 784
-        middle_dim = 512
+        latent_dim = 40
+        middle_dim = 128
 
         self.encoder_fc1 = nn.Linear(image_dim, middle_dim)
         self.encoder_fc2 = nn.Linear(middle_dim, latent_dim)
@@ -44,7 +44,7 @@ def train_autoencoder(ds, device):
     optimizer = optim.Adam(model.parameters(), lr=1e-3)
 
     model.train()
-    for epoch in range(5):
+    for epoch in range(10):
         print(f'Auto Encoder - epoch {epoch}')
         for images, _ in dl:
             images = images.to(device)
@@ -143,6 +143,31 @@ def generate_new_images_from_autoencoder_clusters(model, ds, device):
         plt.tight_layout()
         plt.show()
 
+def interpolation(model, ds, device):
+    dl = DataLoader(ds, batch_size=2, shuffle=True)
+    images, labels = next(iter(dl))
+    model.eval()
+
+    n_transitions = 16
+    with torch.no_grad():
+        z_vectors = model.encode(images.view(-1, 28 * 28).to(device))
+
+    linear_steps = torch.linspace(0, 1, n_transitions).unsqueeze(1).to(device)
+    gradual_z_vectors = z_vectors[0, :] + linear_steps * (z_vectors[1, :] - z_vectors[0, :])
+
+    with torch.no_grad():
+        generated_images = model.decode(gradual_z_vectors).detach().cpu().view(n_transitions, 28, 28)
+
+    fig, axes = plt.subplots(1, n_transitions, figsize=(8, 1))
+    for i, ax in enumerate(axes.flat):
+        ax.imshow(generated_images[i], cmap='gray')
+        ax.axis('off')
+
+    plt.suptitle(f'AE: Gradual transition between two images')
+    plt.tight_layout()
+    plt.show()
+
+
 def run():
     # Mnist dataset and device
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -153,15 +178,18 @@ def run():
 
     # Can it reconstruct images well?
     visualize_autoencoder_reconstruction(auto_encoder_model, dataset, device)
-
-    # Can it generate completely new images by sampling from the latent space?
+    #
+    # # Can it generate completely new images by sampling from the latent space?
     generate_new_images_from_autoencoder(auto_encoder_model, device)
-
-    # Why can't it?
+    #
+    # # Why can't it?
     visualize_auto_encoder_latent_space(auto_encoder_model, dataset, device)
-
-    # Generate from clusters
+    #
+    # # Generate from clusters
     generate_new_images_from_autoencoder_clusters(auto_encoder_model, dataset, device)
+
+    while True:
+        interpolation(auto_encoder_model, dataset, device)
 
 if __name__ == '__main__':
     run()
