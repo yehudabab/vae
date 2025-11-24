@@ -178,14 +178,14 @@ def run():
 
     # Can it reconstruct images well?
     visualize_autoencoder_reconstruction(auto_encoder_model, dataset, device)
-    #
-    # # Can it generate completely new images by sampling from the latent space?
+    
+    # Can it generate completely new images by sampling from the latent space?
     generate_new_images_from_autoencoder(auto_encoder_model, device)
-    #
-    # # Why can't it?
+
+    # Why can't it?
     visualize_auto_encoder_latent_space(auto_encoder_model, dataset, device)
-    #
-    # # Generate from clusters
+
+    # Generate from clusters
     generate_new_images_from_autoencoder_clusters(auto_encoder_model, dataset, device)
 
     while True:
